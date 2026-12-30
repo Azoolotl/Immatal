@@ -1,0 +1,32 @@
+plugins {
+    id 'java'
+}
+
+group = 'com.azoolotl'
+version = '1.0.0'
+description = 'Immatal Java project'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+}
+
+tasks.named('jar') {
+    archiveBaseName = 'Immatal'
+    manifest {
+        attributes(
+            'Implementation-Title': 'Immatal',
+            'Implementation-Version': project.version
+        )
+    }
+}
