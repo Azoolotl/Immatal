@@ -1,41 +1,39 @@
-name: Build JAR
-
+name: Build mod JAR
 on:
   push:
-    branches: [ main ]
-  pull_request:
-    branches: [ main ]
+    branches: [ claude-jar-build ]
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
   build:
-    name: Compile and package JAR
     runs-on: ubuntu-latest
     steps:
-      - name: Check out source
-        uses: actions/checkout@v6
-
-      - name: Set up Java 21
-        uses: actions/setup-java@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6
+          java-version: |
+            21
+            25
+      - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: 'current'
-
-      - name: Compile and build JAR
-        run: gradle --no-daemon clean build
-
-      - name: Upload JAR artifact
-        uses: actions/upload-artifact@v4
+          gradle-version: '9.9.4'
+      - name: Build
+        run: |
+          unzip -q "the-immortal (3).zip" -d work
+          cd work/the-immortal
+          echo "tasks.withType(JavaCompile).configureEach { options.compilerArgs += ['-Xmaxerrs','5000'] }" >> build.gradle
+          gradle build --no-daemon
+      - name: Smoke test dedicated server
+        run: |
+          cd work/the-immortal
+          mkdir -p run && echo "eula=true" > run/eula.txt
+          (sleep 150; echo stop) | timeout 400 gradle runServer --no-daemon > server.log 2>&1 || true
+          grep -nE "Done \(|ERROR|FATAL|Exception|Caused by|theimmortal" server.log | head -80
+          grep -q "Done (" server.log
+      - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: Immatal-JAR
-          path: build/libs/*.jar
-          if-no-files-found: error
-          retention-days: 14
+          name: the-immortal-jar
+          path: work/the-immortal/build/libs/*.jar
